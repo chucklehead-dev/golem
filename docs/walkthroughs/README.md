@@ -251,6 +251,7 @@ in [the models' section](#5-the-models-and-their-connect-tests).
 | An ambiguous end holds the slot for the provider's tail, at most to the deadline | `settlement.cancel` | `TestTailClampedToDeadline`, `TestConcurrencyAndCancel` |
 | A cut response is never taken for whole | `streamError`, the abort in `respond` | `TestUpstreamCut` |
 | A revoked or denied caller's calls in flight end within seconds; lease expiry ends none | `InFlight.Sweep`, `Keys.Honours`, `terminatedBy` | `TestTerminateStream`, `TestTerminateWhole`, `TestLeaseExpiryEndsNoCall`, `TestTerminateRace`, `TestSweepSparesANewerGrant`, `TestWiringEndsWithdrawnCalls` |
+| An attempt sends one request, to its deployment, for that deployment's model (a failover's too); nothing else sends | `callState.attempts`, `exchange.rewrite` | `TestAttemptsModel` (the model's `attemptEffects`) |
 | Only allowlisted headers cross; golem's and `OpenAI-Organization` never reach the provider | `Dialect.forwardRequest`, `copyHeaders` | `TestHeaders`, `TestOpenAIHeaders` |
 | The injected usage chunk never reaches the caller | `startStream`, `sse.Filter` | `TestInjectedUsageWithheld` |
 | A slow client or a silent provider is bounded (a stalled write cut within 1 to 1.5 stalls); a fired alarm cancels no later call | `exchange.send`, `writeWatch`, `bounds`, `alarm.disarm` | `TestStalledClient`, `TestSilentProviderKeepsClient`, `TestCutStreamsErrorEventBounded`, `TestWriteWatch`, `TestRouteBounds`, `TestBoundsReuse`, `TestBoundsRace` |

@@ -125,6 +125,12 @@ module attempts {
     commits' = commits, tails' = tails, known' = known, ledger' = ledger, billed' = billed,
     fails' = fails, ejected' = ejected,
   }
+  type Effect = Send({ call: str, deployment: str, model: str })
+
+  pure def modelOf(d: str): str = d
+
+  /// What an attempt of call c on deployment d sends: one request, to d, for d's model.
+  def attemptEffects(c: str, d: str): List[Effect] = [Send({ call: c, deployment: d, model: modelOf(d) })]
   action failed(c: str, outcome: str): bool = all {
     phase.get(c) == "trying",
     Set("unreached", "refused", "uncertain").contains(outcome),

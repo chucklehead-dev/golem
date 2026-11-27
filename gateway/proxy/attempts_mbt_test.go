@@ -28,7 +28,9 @@ import (
 // model's: the instance is ORDERED, its choices the code's. After every
 // step the gateway's state (each call's phase, attempts and commits, each
 // deployment's attempts in flight, ejection and probe, the route's
-// retries) must be the model's.
+// retries) must be the model's, and so must the requests the providers
+// received in it (the model's attemptEffects: one request an attempt, for
+// its deployment's model, none otherwise).
 //
 // A call is paused before each pick (Handler.beforePick), so the code
 // never runs ahead of the trace: the model's attempt step releases it and
@@ -82,13 +84,18 @@ func (w *mbtWriter) Write(b []byte) (int, error) {
 func (w *mbtWriter) Flush() {}
 
 // mbtProvider is a deployment: each request it gets is handed to its
-// call's driver, which answers it as the trace says.
+// call's driver, which answers it as the trace says, after it is noted
+// among the requests sent (the model's effects).
 type mbtProvider struct {
 	dep   string
 	calls func(string) *mbtCall
+	sent  *sends
 }
 
-var callOf = regexp.MustCompile(`"max_tokens":(\d+)`)
+var (
+	callOf  = regexp.MustCompile(`"max_tokens":(\d+)`)
+	modelOf = regexp.MustCompile(`"model":"([^"]*)"`)
+)
 
 func (p *mbtProvider) RoundTrip(r *http.Request) (*http.Response, error) {
 	body, _ := io.ReadAll(r.Body)
@@ -98,7 +105,13 @@ func (p *mbtProvider) RoundTrip(r *http.Request) (*http.Response, error) {
 		return nil, errors.New("mbt: a request with no max_tokens")
 	}
 	n, _ := strconv.Atoi(string(m[1]))
-	c := p.calls(fmt.Sprintf("c%d", n-100))
+	name := fmt.Sprintf("c%d", n-100)
+	var model string
+	if mm := modelOf.FindSubmatch(body); mm != nil {
+		model = string(mm[1])
+	}
+	p.sent.add(sendEffect{Call: name, Deployment: p.dep, Model: model})
+	c := p.calls(name)
 	a := &arrival{dep: p.dep, reply: make(chan func() (*http.Response, error))}
 	c.arrived <- a
 	select {
@@ -107,6 +120,80 @@ func (p *mbtProvider) RoundTrip(r *http.Request) (*http.Response, error) {
 	case <-r.Context().Done():
 		return nil, r.Context().Err()
 	}
+}
+
+// sendEffect is a request a provider received, as the model's Send effect.
+type sendEffect struct {
+	Call       string `itf:"call"`
+	Deployment string `itf:"deployment"`
+	Model      string `itf:"model"`
+}
+
+// effect is the model's Effect type: its one constructor, Send.
+type effect struct {
+	Tag  string     `itf:",tag"`
+	Send sendEffect `itf:",value"`
+}
+
+// sends are the requests the providers received since the last step.
+type sends struct {
+	mu   sync.Mutex
+	made []sendEffect
+}
+
+func (s *sends) add(e sendEffect) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.made = append(s.made, e)
+}
+
+// take returns the requests received since it was last called.
+func (s *sends) take() []sendEffect {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	made := s.made
+	s.made = nil
+	return made
+}
+
+// checkSends compares the requests the providers received during step s
+// with the model's effects: an attempt's attemptEffects, nothing for any
+// other action. The first difference is named, by index and field.
+func (d *attemptsDriver) checkSends(s *connect.Step) error {
+	made := d.sent.take()
+	var want []sendEffect
+	if s.Action == "attempt" {
+		c, err := connect.Pick[string](s, "c")
+		if err != nil {
+			return err
+		}
+		dep, err := connect.Pick[string](s, "d")
+		if err != nil {
+			return err
+		}
+		effects, err := connect.Eval[[]effect](s, "attemptEffects", c, dep)
+		if err != nil {
+			return err
+		}
+		for _, e := range effects {
+			want = append(want, e.Send)
+		}
+	}
+	for i := range max(len(made), len(want)) {
+		switch {
+		case i >= len(want):
+			return fmt.Errorf("effects of %s: request %d (%+v) is one the model does not send", s.Action, i+1, made[i])
+		case i >= len(made):
+			return fmt.Errorf("effects of %s: the model sends %+v as request %d, and no provider received it", s.Action, want[i], i+1)
+		case made[i].Deployment != want[i].Deployment:
+			return fmt.Errorf("effects of %s: request %d went to %s, the model's to %s", s.Action, i+1, made[i].Deployment, want[i].Deployment)
+		case made[i].Model != want[i].Model:
+			return fmt.Errorf("effects of %s: request %d asked %s for model %q, the model's %q", s.Action, i+1, made[i].Deployment, made[i].Model, want[i].Model)
+		case made[i].Call != want[i].Call:
+			return fmt.Errorf("effects of %s: request %d was call %s's, the model's %s's", s.Action, i+1, made[i].Call, want[i].Call)
+		}
+	}
+	return nil
 }
 
 // attemptsDriver is the gateway under one trace: connect.Bind maps each of
@@ -121,6 +208,7 @@ type attemptsDriver struct {
 	health  *route.Health
 	rt      *route.Route
 	calls   map[string]*mbtCall
+	sent    *sends // the requests the providers received
 }
 
 // wait is how long the driver waits for the gateway to reach its next
@@ -146,16 +234,20 @@ func bindAttempts(ceiling, retries int, deps, names []string) *connect.Binding[*
 		Action("end", (*attemptsDriver).End, "c", "cut", "cost").
 		Action("giveUp", (*attemptsDriver).GiveUp, "c").
 		Skip("tailEnds"). // the slot's: the limiter's, not here
-		State((*attemptsDriver).state)
+		State((*attemptsDriver).state).
+		// What each step sent, against the model's effects.
+		Check((*attemptsDriver).checkSends)
 }
 
 func (d *attemptsDriver) init() {
 	d.health = &route.Health{EjectAfter: 1, Ejection: time.Nanosecond, RetryBurst: float64(d.retries), RetryRatio: 1e-9,
 		Now: (&tick{at: time.Unix(0, 0)}).now}
 	d.rt = &route.Route{Alias: "claude", Dialect: AnthropicMessages.Name(), MaxAttempts: 2}
+	d.sent = &sends{}
+	// Each deployment serves a model named after it (the model's modelOf).
 	for _, dep := range d.deps {
-		d.rt.Pool = append(d.rt.Pool, &route.Target{Backend: "b", Deployment: dep, ID: dep, Model: "m", URL: upstreamURL,
-			MaxInFlight: d.ceiling, Transport: &mbtProvider{dep: dep, calls: d.call}})
+		d.rt.Pool = append(d.rt.Pool, &route.Target{Backend: "b", Deployment: dep, ID: dep, Model: dep, URL: upstreamURL,
+			MaxInFlight: d.ceiling, Transport: &mbtProvider{dep: dep, calls: d.call, sent: d.sent}})
 	}
 	d.calls = map[string]*mbtCall{}
 	for _, name := range d.names {

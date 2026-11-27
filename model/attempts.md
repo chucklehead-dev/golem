@@ -241,6 +241,24 @@ backoff, so the gateway's retry is a failover or nothing.
   }
 ```
 
+What an attempt sends is part of what the model says, not only what it
+changes: one request, to the deployment the attempt took, for that
+deployment's model (`exchange.rewrite` splices it into the caller's body).
+No other action sends anything, so a second request for one attempt, or a
+request after the commit, is a difference. `TestAttemptsModel` compares
+the requests its providers receive in each step with these definitions
+(an I/O specification). In the instances each deployment serves a model
+named after it.
+
+```quint attempts.qnt +=
+  type Effect = Send({ call: str, deployment: str, model: str })
+
+  pure def modelOf(d: str): str = d
+
+  /// What an attempt of call c on deployment d sends: one request, to d, for d's model.
+  def attemptEffects(c: str, d: str): List[Effect] = [Send({ call: c, deployment: d, model: modelOf(d) })]
+```
+
 ### 6.3 An attempt fails before it commits
 
 Unreached and refused attempts are free and retried. An uncertain one is
