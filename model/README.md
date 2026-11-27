@@ -30,6 +30,11 @@ production checks that watch it (`//quint:monitors`). The script runs
 the marked claims of ADR 0031 against exposure.md. `make check-invariants`
 is CI's check.
 
+`make compiled` compiles each connect test's model for gotogether's Go
+evaluator (`gotogether compile -spec`, beside the `.qnt`, not committed):
+with it the connect tests generate their traces without quint
+(`GOTOGETHER_COMPILED=1`, or no quint installed), several times faster.
+
 ## Retired models
 
 Removed in the commit after dc20b0c (`git show dc20b0c:model/<name>.md`

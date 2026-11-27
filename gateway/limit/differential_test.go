@@ -3,7 +3,6 @@ package limit
 import (
 	"maps"
 	"math/rand/v2"
-	"os/exec"
 	"slices"
 	"testing"
 
@@ -50,11 +49,9 @@ func stores(tb testing.TB, addr string) map[string]connect.Driver {
 //
 //quint:checks exposure.limitsHonoured, exposure.withinBound
 func TestStoresAgree(t *testing.T) {
-	if _, err := exec.LookPath("quint"); err != nil {
-		t.Skip("quint not installed")
-	}
+	connect.RequireTraces(t, exposureConfig)
 	addr := valkeyAddr(t)
-	connect.Run(t, connect.Config{Spec: "../../model/exposure.qnt", Main: "exposureDesign", MaxSamples: 50, MaxSteps: 30},
+	connect.Run(t, connect.Config{Spec: exposureConfig.Spec, Main: exposureConfig.Main, MaxSamples: 50, MaxSteps: 30},
 		func(tb testing.TB) connect.Driver {
 			return &connect.Differential{Impls: stores(tb, addr)}
 		})
@@ -66,12 +63,10 @@ func TestStoresAgree(t *testing.T) {
 // no longer an integer). The model's state no longer applies: the stores
 // are compared with each other only.
 func TestStoresAgreeVaried(t *testing.T) {
-	if _, err := exec.LookPath("quint"); err != nil {
-		t.Skip("quint not installed")
-	}
+	connect.RequireTraces(t, exposureConfig)
 	addr := valkeyAddr(t)
 	budgets := []int64{-1, 0, 1, 4, 1 << 40, 1<<53 + 1}
-	connect.Run(t, connect.Config{Spec: "../../model/exposure.qnt", Main: "exposureDesign", MaxSamples: 100, MaxSteps: 30},
+	connect.Run(t, connect.Config{Spec: exposureConfig.Spec, Main: exposureConfig.Main, MaxSamples: 100, MaxSteps: 30},
 		func(tb testing.TB) connect.Driver {
 			return &connect.Differential{Impls: stores(tb, addr), IgnoreModel: true,
 				Vary: func(s *connect.Step) error {

@@ -353,14 +353,11 @@ func (d *pubDriver) State() (any, error) {
 
 //quint:checks publication.revocationBounded, publication.noExpiredServe, publication.noRollback, publication.noRollbackBelowCheckpoint, publication.publicationsOrdered
 func TestPublicationModel(t *testing.T) {
-	if os.Getenv("QUINT_BIN") == "" {
-		if _, err := lookQuint(); err != nil {
-			t.Skip("quint not installed (or set QUINT_BIN)")
-		}
-	}
 	// Require: check.sh's scenarios, each reached (or steered to) by the
-	// traces that drive the gateway.
-	connect.Run(t, connect.Config{Spec: "../../model/publication.qnt", Main: "design", MaxSamples: 50, MaxSteps: 30,
-		Require: []string{"revocationReachesGateway", "partitionedAndExpired", "restoredWithRevocations"}},
-		func(t testing.TB) connect.Driver { return &pubDriver{t: t} })
+	// traces that drive the gateway. Without quint the traces come from
+	// the compiled model beside the spec (gotogether compile -spec).
+	c := connect.Config{Spec: "../../model/publication.qnt", Main: "design", MaxSamples: 50, MaxSteps: 30,
+		Require: []string{"revocationReachesGateway", "partitionedAndExpired", "restoredWithRevocations"}}
+	connect.RequireTraces(t, c)
+	connect.Run(t, c, func(t testing.TB) connect.Driver { return &pubDriver{t: t} })
 }

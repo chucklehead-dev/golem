@@ -3,7 +3,6 @@ package limit
 import (
 	"fmt"
 	"maps"
-	"os/exec"
 	"slices"
 	"testing"
 	"time"
@@ -155,15 +154,18 @@ func (d *expDriver) CheckStep(s *connect.Step) error {
 	return nil
 }
 
+// exposureConfig is the model the exposure tests' traces come from: quint
+// generates them or, without it, the Go evaluator from the compiled model
+// beside the spec (gotogether compile -spec).
+var exposureConfig = connect.Config{Spec: "../../model/exposure.qnt", Main: "exposureDesign"} // read-only
+
 //quint:checks exposure.limitsHonoured, exposure.withinBound
 func TestExposureModel(t *testing.T) {
-	if _, err := exec.LookPath("quint"); err != nil {
-		t.Skip("quint not installed")
-	}
+	connect.RequireTraces(t, exposureConfig)
 	// Require: every scenario check-exposure.sh shows the design can reach
 	// is reached by the traces that drive the limiter (or steered to), so
 	// the limiter is tested in each, not only where sampling happens to go.
-	connect.Run(t, connect.Config{Spec: "../../model/exposure.qnt", Main: "exposureDesign", MaxSamples: 100, MaxSteps: 30,
+	connect.Run(t, connect.Config{Spec: exposureConfig.Spec, Main: exposureConfig.Main, MaxSamples: 100, MaxSteps: 30,
 		Require: []string{"overshoots", "waiverExceedsLimit", "cancelledBilledMore", "snapshotLags"}},
 		func(tb testing.TB) connect.Driver {
 			return &expDriver{t: tb, newSt: func(testing.TB) faultyStore { return NewMem() }}
@@ -175,11 +177,9 @@ func TestExposureModel(t *testing.T) {
 //
 //quint:checks exposure.limitsHonoured, exposure.withinBound
 func TestExposureModelValkey(t *testing.T) {
-	if _, err := exec.LookPath("quint"); err != nil {
-		t.Skip("quint not installed")
-	}
+	connect.RequireTraces(t, exposureConfig)
 	addr := valkeyAddr(t)
-	connect.Run(t, connect.Config{Spec: "../../model/exposure.qnt", Main: "exposureDesign", MaxSamples: 50, MaxSteps: 30},
+	connect.Run(t, connect.Config{Spec: exposureConfig.Spec, Main: exposureConfig.Main, MaxSamples: 50, MaxSteps: 30},
 		func(tb testing.TB) connect.Driver {
 			return &expDriver{t: tb, newSt: func(tb testing.TB) faultyStore { return &valkeyFaults{Valkey: newValkey(tb, addr)} }}
 		})

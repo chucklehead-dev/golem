@@ -18,7 +18,10 @@ Dockerfile's `GO_VERSION` and CI (`go-version-file: go.mod`) follow
 - `staticcheck ./...` is clean, except the ST1005 findings on error strings
   that start with the proper noun "Entra".
 - `go test -short ./...`. The Valkey tests need a server
-  (`GOLEM_VALKEY_ADDR=127.0.0.1:6379`); without one they skip.
+  (`GOLEM_VALKEY_ADDR=127.0.0.1:6379`); without one they skip. The model
+  tests need quint, or the models compiled once with
+  `make -C model compiled` (testing.md, The models); without either they
+  skip.
 - After editing a config kind's field comments in `lib/api/v1alpha1`,
   regenerate the chart's CRDs: `GOLEM_UPDATE_CRDS=1 go test ./internal/crdgen/`.
 - `helm lint deploy/charts/*` after a chart change.

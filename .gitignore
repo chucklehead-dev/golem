@@ -6,3 +6,5 @@ dump.rdb
 /golem-gateway
 /golem-control
 /golemctl
+# The models compiled for connect (make -C model compiled).
+/model/*.mbt.json

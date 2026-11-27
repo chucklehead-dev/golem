@@ -2,9 +2,10 @@
 # Needs quint (npm i -g @informalsystems/quint) and lmt (go install github.com/driusan/lmt@latest).
 QUINT ?= quint
 LMT ?= lmt
+GOTOGETHER ?= gotogether
 MODELS = publication exposure attempts
 
-.PHONY: all check tangle verify-tangled invariants check-invariants
+.PHONY: all check tangle verify-tangled invariants check-invariants compiled
 all: check
 
 %.qnt: %.md
@@ -33,3 +34,14 @@ invariants:
 
 check-invariants:
 	./invariants.sh -check
+
+# Each connect test's model compiled for gotogether's Go evaluator, beside
+# its spec and not committed (4 to 8 MB each). Then GOTOGETHER_COMPILED=1
+# go test, or go test where quint is not installed, generates the model
+# tests' traces without quint, several times faster. A model edit makes a
+# compiled model stale: the tests then fail until this is run again.
+compiled: tangle
+	$(GOTOGETHER) compile -quint $(QUINT) -spec publication.qnt -main design
+	$(GOTOGETHER) compile -quint $(QUINT) -spec exposure.qnt -main exposureDesign
+	$(GOTOGETHER) compile -quint $(QUINT) -spec attempts.qnt -main gateway
+	$(GOTOGETHER) compile -quint $(QUINT) -spec attempts.qnt -main gatewayWide

@@ -54,6 +54,13 @@ gotogether's connect, the model's traces driving the real code:
 | [exposure.md](../model/exposure.md) | a scope shared by principals on several gateways, with snapshot lag, Valkey outages and cancelled calls, within its stated bound (ADR 0031) | `TestExposureModel`, `TestExposureModelValkey` (gateway/limit) |
 | [attempts.md](../model/attempts.md) | one answer per caller, each attempt charged once, retries within the slots, an ejected deployment seen only by its probe (ADR 0051) | `TestAttemptsModel` (gateway/proxy) |
 
+The connect tests need quint to generate their traces, or each model
+compiled for gotogether's Go evaluator: `make -C model compiled` writes
+them beside the specs (not committed), and then `GOTOGETHER_COMPILED=1 go
+test`, or `go test` without quint, runs the tests in a few seconds instead
+of a minute. Without either they skip. A compiled model older than its
+`.qnt` fails the tests until it is compiled again.
+
 What the models found, kept as tests: a gateway restarted with an empty
 disk refused its own trusted checkpoint (the floor is inclusive); a
 publisher numbering from the pointer instead of the record; a probe left

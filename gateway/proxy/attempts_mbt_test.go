@@ -7,8 +7,6 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
-	"os"
-	"os/exec"
 	"regexp"
 	"strconv"
 	"sync"
@@ -349,17 +347,18 @@ func (t *tick) now() time.Time {
 
 //quint:checks attempts.oneCommit, attempts.withinBound, attempts.workWithinLimit, attempts.quotaHonoured, attempts.attemptsBounded, attempts.retriesCapped, attempts.probeOnly
 func TestAttemptsModel(t *testing.T) {
-	if os.Getenv("QUINT_BIN") == "" {
-		if _, err := exec.LookPath("quint"); err != nil {
-			t.Skip("quint not installed (or set QUINT_BIN)")
-		}
-	}
+	// Without quint the traces come from the compiled model beside the
+	// spec, one per instance (gotogether compile -spec).
 	t.Run("ceiling one", func(t *testing.T) {
-		bindAttempts(1, 2, []string{"d1", "d2", "d3"}, []string{"c1", "c2"}).Run(t, connect.Config{Spec: "../../model/attempts.qnt", Main: "gateway", MaxSamples: 50, MaxSteps: 20,
-			Require: []string{"failedOver", "ejectedThenProbed", "retriesSpent", "attemptsSpent"}})
+		c := connect.Config{Spec: "../../model/attempts.qnt", Main: "gateway", MaxSamples: 50, MaxSteps: 20,
+			Require: []string{"failedOver", "ejectedThenProbed", "retriesSpent", "attemptsSpent"}}
+		connect.RequireTraces(t, c)
+		bindAttempts(1, 2, []string{"d1", "d2", "d3"}, []string{"c1", "c2"}).Run(t, c)
 	})
 	t.Run("ceiling two", func(t *testing.T) {
-		bindAttempts(2, 2, []string{"d1", "d2"}, []string{"c1", "c2", "c3"}).Run(t, connect.Config{Spec: "../../model/attempts.qnt", Main: "gatewayWide", MaxSamples: 50, MaxSteps: 20,
-			Require: []string{"probePassedBy"}})
+		c := connect.Config{Spec: "../../model/attempts.qnt", Main: "gatewayWide", MaxSamples: 50, MaxSteps: 20,
+			Require: []string{"probePassedBy"}}
+		connect.RequireTraces(t, c)
+		bindAttempts(2, 2, []string{"d1", "d2"}, []string{"c1", "c2", "c3"}).Run(t, c)
 	})
 }
