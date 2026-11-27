@@ -100,7 +100,16 @@ what the gateway had seen so far.
   seconds, so each notices within one interval. That timing is an
   assumption, and the guard on `graceEnds` is where the model states it.
 
+A snapshot may lack any of the events, so `withinBound` holds however
+stale known spend is: its `lag` term grows instead. That term is a few
+minutes' spend only while the ledger answers and every site's rows
+arrive within the allowance. control/spend keeps its last result through
+a ClickHouse outage and only reports it stale. The model lists both as
+assumptions:
+
 ```quint exposure.qnt +=
+  // @assume knownSpendCurrent: golem-control's known-spend result is at most an allowance and a minute old; through a ClickHouse outage the last result is kept, reported stale after -spend-stale-after, and the lag term grows with the outage
+  // @assume rowsWithinAllowance: every site's ledger rows reach ClickHouse within the allowance; a later row is in no snapshot until one includes it, and the lag term grows with the delay
   var latest: int
   var snaps: str -> int
   var gwDown: Set[str]
@@ -499,8 +508,8 @@ The model ends here:
   modelled.
 - **The time a snapshot takes**: the model lets a snapshot lack any of
   the events emitted, and `lag` measures what it lacked; how long that is
-  (ADR 0048's allowance, the publication interval) is the freshness and
-  publication models' and golem-control's.
+  (the allowance, the publication interval) is golem-control's
+  (`knownSpendCurrent`, `rowsWithinAllowance`, §3.2).
 - **Crashes and reconciliation** (accounting.md): a gateway crash is
   another source of `uncounted`; reconciliation books it.
 - **Prices**: `WORST` is a true bound only for the modalities and billing

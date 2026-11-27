@@ -13,6 +13,8 @@ import (
 // empty one, for reads and writes alike, and says how to recover; with no
 // such object, it is a first start. Only Bootstrap creates the document
 // then, create-only, its records at the floors given.
+//
+//quint:exercises publication.stateDocumentKept
 func TestMissingDocument(t *testing.T) {
 	ctx := t.Context()
 	b, err := bucket.OpenDir(t.TempDir())

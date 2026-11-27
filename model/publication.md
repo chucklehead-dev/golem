@@ -100,7 +100,16 @@ revoked keys and a version that increases on every write. `history` keeps
 every version's revoked set, as bucket versioning does, so that a restore
 has something to restore.
 
+The document is never lost: no action deletes it or puts back an older
+version except `restore`, and no replica restarts, so whichever replica
+leads next reads the state the last one left. In production a deleted or
+rolled-back document is refused at golem-control's start (`ErrMissing`,
+`ErrRegressed`) until a person runs `golem-control bootstrap` or `restore`.
+The model lists that as an assumption, for the table in the orientation
+page:
+
 ```quint publication.qnt +=
+  // @assume stateDocumentKept: the state document is never deleted or put back outside a restore, and a replica's restart reads what it left; the model has neither, golem-control refuses both at start
   var clock: int
   var revoked: Set[str]
   var stateVersion: int
@@ -441,7 +450,13 @@ The two flags record the bugs this guards against the moment they happen:
 `belowCheckpoint` (a restarted gateway accepting a publication older than
 the authoritative record was when it restarted).
 
+Every signature verifies because there is one signing key, which every
+gateway and replica trusts. A rotation (operations.md, Rotating the
+publishing key) has two keys, and a gateway or replica that does not
+trust the one in use stops taking publications:
+
 ```quint publication.qnt +=
+  // @assume oneSigningKey: one key signs every pointer and checkpoint, and every gateway and replica trusts it; a rotation needs the retiring key in -keys and -trusted-keys until everything is re-signed
   action poll(gateway: str): bool = all {
     val gw = gws.get(gateway)
     val p = pointer
@@ -768,6 +783,15 @@ The model ends here:
   `TestClockBounds`).
 - **Forged signatures.** Out of scope: the signing key never leaves KMS.
   The attacker can only replay what was genuinely signed.
+- **Key rotation** (`oneSigningKey`, §6.7). One key signs everything and
+  everyone trusts it. A gateway whose `-keys` lack the key in use, or a
+  replica whose `-trusted-keys` lack the retiring one, stops taking or
+  making publications: the lease then runs out (`TestKeyRotation`,
+  `TestTrustedKeys`; operations.md, Checkpoint tampered).
+- **A lost state document** (`stateDocumentKept`, §4.1). Nothing deletes
+  the document or rolls it back outside a restore, and replicas do not
+  restart. golem-control refuses either at its start (`TestMissingDocument`,
+  `TestRegressed`).
 - **Old publication records.** Replaying an old *record* lowers a
   restarting gateway's floor, but anything it then accepts is still bounded
   by `validUntil`, so the bound holds; the model keeps the record out of the

@@ -229,6 +229,8 @@ func (b *pauseAfterRecord) Put(ctx context.Context, key string, body []byte, ifM
 // the record is not mistaken for one. A forged or deleted checkpoint stops
 // publication. A record with no checkpoint yet, the first publication's
 // crash window, is not mistaken for tampering.
+//
+//quint:exercises publication.stateDocumentKept
 func TestRegressedOrTamperedRefused(t *testing.T) {
 	ctx := t.Context()
 	// fresh is another replica, started after the bucket changed under
@@ -371,6 +373,8 @@ func TestRegressedOrTamperedRefused(t *testing.T) {
 // with A trusted: publication goes on, and the checkpoint and pointer are
 // re-signed under B, so the publication after (and a publisher trusting B
 // alone) verifies them. Without A trusted, the rotation is ErrTampered.
+//
+//quint:exercises publication.oneSigningKey
 func TestKeyRotation(t *testing.T) {
 	ctx := t.Context()
 	a, aKeys, d := setup(t)

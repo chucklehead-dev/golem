@@ -96,6 +96,8 @@ func TestJobBoundaryAndPeriods(t *testing.T) {
 // TestJobReportsStaleResult: a result kept through a ledger outage stays
 // published, but once its boundary is more than MaxAge old (90 minutes by
 // default) Stale and Step's error say so, for an alert.
+//
+//quint:exercises exposure.knownSpendCurrent
 func TestJobReportsStaleResult(t *testing.T) {
 	now := time.Date(2026, 11, 14, 10, 0, 30, 0, time.UTC)
 	l := &fakeLedger{spend: map[string]int64{"team-a": 7}}
@@ -155,6 +157,8 @@ func (l *ingestionLedger) Latest(context.Context) (map[string]time.Time, error) 
 // boundary would miss its late rows), as is a site seen before and now
 // without rows; a failed read keeps the last one, so the lags grow; the
 // boundary is not moved for any of it.
+//
+//quint:exercises exposure.rowsWithinAllowance
 func TestJobReportsIngestionLag(t *testing.T) {
 	now := time.Date(2026, 11, 14, 10, 0, 30, 0, time.UTC)
 	l := &ingestionLedger{fakeLedger: fakeLedger{spend: map[string]int64{"team-a": 7}}, latest: map[string]time.Time{

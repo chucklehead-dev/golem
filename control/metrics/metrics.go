@@ -65,8 +65,11 @@ func Register(mp metric.MeterProvider, c *controller.Controller) error {
 	var ingestBehind metric.Int64ObservableGauge
 	if c.Spend != nil {
 		spendAge = r.fgauge(m, SpendAge, "s", "How far known spend's boundary is behind now (spend.Job.Age), by period")
+		// Both flags below are alerted on (operations.md, Alerts).
+		//quint:monitors exposure.knownSpendCurrent
 		spendStale = r.igauge(m, SpendStale, "1", "1 while known spend's result is stale (spend.Job.Stale), by period")
 		ingestLag = r.fgauge(m, IngestionLag, "s", "How far each site's ledger rows are behind now (spend.Job.Lags), by site; none for a site with no rows")
+		//quint:monitors exposure.rowsWithinAllowance
 		ingestBehind = r.igauge(m, IngestionBehind, "1", "1 while a site's rows are later than the allowance, or gone (spend.Job.Lags), by site")
 		insts = append(insts, spendAge, spendStale, ingestLag, ingestBehind)
 	}

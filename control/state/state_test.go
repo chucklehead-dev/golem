@@ -292,6 +292,8 @@ func TestDecode(t *testing.T) {
 // TestRegressed: a document put back to an older version, or deleted,
 // behind the store's back is not adopted, nor written over: reads and
 // writes say so, instead of spinning on conflicts for ever.
+//
+//quint:exercises publication.stateDocumentKept
 func TestRegressed(t *testing.T) {
 	for name, regress := range map[string]func(t *testing.T, b bucket.Bucket, old []byte){
 		"an older version put back": func(t *testing.T, b bucket.Bucket, old []byte) {

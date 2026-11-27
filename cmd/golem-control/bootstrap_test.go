@@ -18,6 +18,8 @@ import (
 // refuses to start from an empty one (the pool's checkpoint shows it ran);
 // bootstrap creates the document, its record at what the bucket proves,
 // and publication goes on above it.
+//
+//quint:exercises publication.stateDocumentKept
 func TestBootstrapCommand(t *testing.T) {
 	ctx := t.Context()
 	keys := t.TempDir()

@@ -76,6 +76,9 @@ func ObserveState(mp metric.MeterProvider, s State) error {
 		errs = append(errs, err)
 		return g
 	}
+	// A pointer signed by a key -keys does not trust is refused, so the
+	// snapshot ages: the alert on its age is the gateway's side of a rotation.
+	//quint:monitors publication.oneSigningKey
 	age := fg(MetricSnapshotAge, "s", "How long ago the applied snapshot was issued (now - IssuedAt)")
 	lease := fg(MetricLeaseRemaining, "s", "The applied snapshot's authorization lease remaining (ValidUntil - now); negative once it has run out")
 	seq := ig(MetricSnapshotSeq, "{count}", "The applied snapshot's publication sequence")

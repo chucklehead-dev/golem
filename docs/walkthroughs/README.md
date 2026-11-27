@@ -376,6 +376,13 @@ files, not lines, so moving code leaves them current. No run of golem
 records model steps, so no action has a recorder; every action the model's
 `step` takes is driven by its connect test, and CI requires it.
 
+Last, a model's assumptions: what it leaves out that the real system has
+(its `// @assume` lines), each with the tests that go past it
+(`//quint:exercises`) and the production checks that watch it
+(`//quint:monitors`); CI requires both
+([contributing.md](../contributing.md#model-assumptions)). The attempts
+model lists none.
+
 #### publication.md
 
 <!-- gotogether:invariants publication -->
@@ -408,29 +415,43 @@ records model steps, so no action has a recorder; every action the model's
 | `tick` | — | `snapshot.pubDriver.Step` [publication_mbt_test.go](../../gateway/snapshot/publication_mbt_test.go) |
 <!-- /gotogether:actions publication -->
 
+<!-- gotogether:assumptions publication -->
+| assumption | statement | exercised by | monitored by |
+|---|---|---|---|
+| `stateDocumentKept` | the state document is never deleted or put back outside a restore, and a replica's restart reads what it left; the model has neither, golem-control refuses both at start | `main.TestBootstrapCommand` [bootstrap_test.go](../../cmd/golem-control/bootstrap_test.go)<br>`publish.TestRegressedOrTamperedRefused` [publish_test.go](../../control/publish/publish_test.go)<br>`state.TestMissingDocument` [bootstrap_test.go](../../control/state/bootstrap_test.go)<br>`state.TestRegressed` [state_test.go](../../control/state/state_test.go) | `controller.FailureReason` [controller.go](../../control/controller/controller.go) |
+| `oneSigningKey` | one key signs every pointer and checkpoint, and every gateway and replica trusts it; a rotation needs the retiring key in -keys and -trusted-keys until everything is re-signed | `main.TestTrustedKeys` [keys_test.go](../../cmd/golem-control/keys_test.go)<br>`publish.TestKeyRotation` [publish_test.go](../../control/publish/publish_test.go) | `controller.FailureReason` [controller.go](../../control/controller/controller.go)<br>`telemetry.ObserveState` [state.go](../../gateway/telemetry/state.go) |
+<!-- /gotogether:assumptions publication -->
+
 #### exposure.md
 
 <!-- gotogether:invariants exposure -->
 | property | meaning | enforced by | checked by |
 |---|---|---|---|
-| `limitsHonoured` | The in-flight limits bound the calls the provider is running, whatever Valkey counts. | `Ticket.Cancel` [limit.go](../../gateway/limit/limit.go)<br>`Limiter.Recover` [limit.go](../../gateway/limit/limit.go)<br>`Mem.Admit` [store.go](../../gateway/limit/store.go)<br>`admitScript` [valkey.go](../../gateway/limit/valkey.go) | `TestStoresAgree` [differential_test.go](../../gateway/limit/differential_test.go)<br>`TestExposureModel` [exposure_mbt_test.go](../../gateway/limit/exposure_mbt_test.go)<br>`TestExposureModelValkey` [exposure_mbt_test.go](../../gateway/limit/exposure_mbt_test.go)<br>`TestInFlightLimits` [limit_test.go](../../gateway/limit/limit_test.go)<br>`TestOutage` [limit_test.go](../../gateway/limit/limit_test.go)<br>`TestMemStore` [store_test.go](../../gateway/limit/store_test.go)<br>`TestValkeyStore` [store_test.go](../../gateway/limit/store_test.go) |
-| `withinBound` | A scope's billed spend stays within its budget plus lag, SCOPE_LIMIT × WORST, uncounted spend and waivers. | `Limiter.Admit` [limit.go](../../gateway/limit/limit.go)<br>`overBudget` [store.go](../../gateway/limit/store.go) | `TestStoresAgree` [differential_test.go](../../gateway/limit/differential_test.go)<br>`TestExposureModel` [exposure_mbt_test.go](../../gateway/limit/exposure_mbt_test.go)<br>`TestExposureModelValkey` [exposure_mbt_test.go](../../gateway/limit/exposure_mbt_test.go)<br>`TestKnownSpendIsTheSnapshots` [limit_test.go](../../gateway/limit/limit_test.go)<br>`TestBudgetModes` [mode_test.go](../../gateway/limit/mode_test.go) |
+| `limitsHonoured` | The in-flight limits bound the calls the provider is running, whatever Valkey counts. | `limit.Ticket.Cancel` [limit.go](../../gateway/limit/limit.go)<br>`limit.Limiter.Recover` [limit.go](../../gateway/limit/limit.go)<br>`limit.Mem.Admit` [store.go](../../gateway/limit/store.go)<br>`limit.admitScript` [valkey.go](../../gateway/limit/valkey.go) | `limit.TestStoresAgree` [differential_test.go](../../gateway/limit/differential_test.go)<br>`limit.TestExposureModel` [exposure_mbt_test.go](../../gateway/limit/exposure_mbt_test.go)<br>`limit.TestExposureModelValkey` [exposure_mbt_test.go](../../gateway/limit/exposure_mbt_test.go)<br>`limit.TestInFlightLimits` [limit_test.go](../../gateway/limit/limit_test.go)<br>`limit.TestOutage` [limit_test.go](../../gateway/limit/limit_test.go)<br>`limit.TestMemStore` [store_test.go](../../gateway/limit/store_test.go)<br>`limit.TestValkeyStore` [store_test.go](../../gateway/limit/store_test.go) |
+| `withinBound` | A scope's billed spend stays within its budget plus lag, SCOPE_LIMIT × WORST, uncounted spend and waivers. | `limit.Limiter.Admit` [limit.go](../../gateway/limit/limit.go)<br>`limit.overBudget` [store.go](../../gateway/limit/store.go) | `limit.TestStoresAgree` [differential_test.go](../../gateway/limit/differential_test.go)<br>`limit.TestExposureModel` [exposure_mbt_test.go](../../gateway/limit/exposure_mbt_test.go)<br>`limit.TestExposureModelValkey` [exposure_mbt_test.go](../../gateway/limit/exposure_mbt_test.go)<br>`limit.TestKnownSpendIsTheSnapshots` [limit_test.go](../../gateway/limit/limit_test.go)<br>`limit.TestBudgetModes` [mode_test.go](../../gateway/limit/mode_test.go) |
 <!-- /gotogether:invariants exposure -->
 
 <!-- gotogether:actions exposure -->
 | action | recorded by | driven by |
 |---|---|---|
-| `admit` | — | `expDriver.Step` [exposure_mbt_test.go](../../gateway/limit/exposure_mbt_test.go) |
-| `complete` | — | `expDriver.Step` [exposure_mbt_test.go](../../gateway/limit/exposure_mbt_test.go) |
-| `cancel` | — | `expDriver.Step` [exposure_mbt_test.go](../../gateway/limit/exposure_mbt_test.go) |
-| `providerEnds` | — | `expDriver.Step` [exposure_mbt_test.go](../../gateway/limit/exposure_mbt_test.go) |
-| `publishSnapshot` | — | `expDriver.Step` [exposure_mbt_test.go](../../gateway/limit/exposure_mbt_test.go) |
-| `applySnapshot` | — | `expDriver.Step` [exposure_mbt_test.go](../../gateway/limit/exposure_mbt_test.go) |
-| `valkeyDown` | — | `expDriver.Step` [exposure_mbt_test.go](../../gateway/limit/exposure_mbt_test.go) |
-| `valkeyBack` | — | `expDriver.Step` [exposure_mbt_test.go](../../gateway/limit/exposure_mbt_test.go) |
-| `recover` | — | `expDriver.Step` [exposure_mbt_test.go](../../gateway/limit/exposure_mbt_test.go) |
-| `graceEnds` | — | `expDriver.Step` [exposure_mbt_test.go](../../gateway/limit/exposure_mbt_test.go) |
+| `admit` | — | `limit.expDriver.Step` [exposure_mbt_test.go](../../gateway/limit/exposure_mbt_test.go) |
+| `complete` | — | `limit.expDriver.Step` [exposure_mbt_test.go](../../gateway/limit/exposure_mbt_test.go) |
+| `cancel` | — | `limit.expDriver.Step` [exposure_mbt_test.go](../../gateway/limit/exposure_mbt_test.go) |
+| `providerEnds` | — | `limit.expDriver.Step` [exposure_mbt_test.go](../../gateway/limit/exposure_mbt_test.go) |
+| `publishSnapshot` | — | `limit.expDriver.Step` [exposure_mbt_test.go](../../gateway/limit/exposure_mbt_test.go) |
+| `applySnapshot` | — | `limit.expDriver.Step` [exposure_mbt_test.go](../../gateway/limit/exposure_mbt_test.go) |
+| `valkeyDown` | — | `limit.expDriver.Step` [exposure_mbt_test.go](../../gateway/limit/exposure_mbt_test.go) |
+| `valkeyBack` | — | `limit.expDriver.Step` [exposure_mbt_test.go](../../gateway/limit/exposure_mbt_test.go) |
+| `recover` | — | `limit.expDriver.Step` [exposure_mbt_test.go](../../gateway/limit/exposure_mbt_test.go) |
+| `graceEnds` | — | `limit.expDriver.Step` [exposure_mbt_test.go](../../gateway/limit/exposure_mbt_test.go) |
 <!-- /gotogether:actions exposure -->
+
+<!-- gotogether:assumptions exposure -->
+| assumption | statement | exercised by | monitored by |
+|---|---|---|---|
+| `knownSpendCurrent` | golem-control's known-spend result is at most an allowance and a minute old; through a ClickHouse outage the last result is kept, reported stale after -spend-stale-after, and the lag term grows with the outage | `spend.TestJobReportsStaleResult` [spend_test.go](../../control/spend/spend_test.go) | `metrics.Register` [metrics.go](../../control/metrics/metrics.go) |
+| `rowsWithinAllowance` | every site's ledger rows reach ClickHouse within the allowance; a later row is in no snapshot until one includes it, and the lag term grows with the delay | `spend.TestJobReportsIngestionLag` [spend_test.go](../../control/spend/spend_test.go) | `metrics.Register` [metrics.go](../../control/metrics/metrics.go) |
+<!-- /gotogether:assumptions exposure -->
 
 #### attempts.md
 

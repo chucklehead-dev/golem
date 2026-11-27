@@ -187,6 +187,11 @@ var Reasons = []string{ReasonTampered, ReasonRegressed, ReasonFenced, ReasonConf
 
 // FailureReason classifies a publication's error by the sentinel errors it
 // wraps.
+//
+// Its tampered and regressed reasons are the alerts on a rotated key not
+// trusted and on a lost state document (operations.md, Alerts).
+//
+//quint:monitors publication.oneSigningKey publication.stateDocumentKept
 func FailureReason(err error) string {
 	switch {
 	case errors.Is(err, publish.ErrTampered):

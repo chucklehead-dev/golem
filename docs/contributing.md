@@ -54,6 +54,38 @@ The tables link to files, not lines, so moving code leaves them current.
 Renaming or moving an annotated function, or a test, needs the script run
 again.
 
+### Model assumptions
+
+What a model leaves out on purpose, and the real system does not, is a
+listed assumption: a line of its own in one of the model's quint blocks,
+`// @assume <name>: <what the model leaves out, and what the code does>`.
+Several of golem's worst bugs were assumptions no model stated (a
+counter's retention, one signing key, a restart that keeps state). Each
+listed one needs, or CI fails:
+
+- `//quint:exercises <model>.<name>` on a test that goes past it (a
+  rotated key, a deleted document, a ledger outage);
+- `//quint:monitors <model>.<name>` on the production check that watches
+  it: the metric an alert in operations.md reads, or the function that
+  classifies the failure for it.
+
+The assumptions tables in the orientation page are generated with the
+others. A model change that gives up something the code still has (a
+second key, a bounded queue, a counter's retention) adds its line.
+
+### Claims in design documents
+
+A sentence of a design document that the models check is marked: a
+paragraph or list item beginning `Claim:`, citing the property that makes
+it true, `(prop: withinBound)`, or the assumption it rests on,
+`(assume: knownSpendCurrent)`. `model/invariants.sh` lints the documents
+it names (now ADR 0031, against the exposure model): a claim citing
+nothing, or a name the model lacks, fails, and so does one citing a
+property nothing enforces and checks, or an assumption nothing targets.
+Unmarked prose is not read. A document's claims cite one model; mark only
+claims a model states, and drop the marker from a claim the decision no
+longer makes.
+
 ## Writing comments
 
 Comments say what the code does and why, in plain sentences of at most

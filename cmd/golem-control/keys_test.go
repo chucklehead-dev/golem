@@ -19,6 +19,8 @@ import (
 // the signing key, so a signer rotated from A to B (under a new key ID)
 // goes on publishing over A's checkpoint, and re-signs it; without A
 // trusted it stops.
+//
+//quint:exercises publication.oneSigningKey
 func TestTrustedKeys(t *testing.T) {
 	ctx := t.Context()
 	keys := t.TempDir()

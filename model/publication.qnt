@@ -10,6 +10,7 @@ module publication {
   const TRUSTED_FLOOR: bool
   const PRESERVE_ON_RESTORE: bool
   const CHECK_EXPIRY: bool
+  // @assume stateDocumentKept: the state document is never deleted or put back outside a restore, and a replica's restart reads what it left; the model has neither, golem-control refuses both at start
   var clock: int
   var revoked: Set[str]
   var stateVersion: int
@@ -171,6 +172,7 @@ module publication {
     gws' = gws,
     clock' = clock, views' = views, keepState, keepLeadership, keepPublication, keepFlags,
   }
+  // @assume oneSigningKey: one key signs every pointer and checkpoint, and every gateway and replica trusts it; a rotation needs the retiring key in -keys and -trusted-keys until everything is re-signed
   action poll(gateway: str): bool = all {
     val gw = gws.get(gateway)
     val p = pointer

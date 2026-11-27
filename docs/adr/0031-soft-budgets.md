@@ -48,10 +48,10 @@ deployment requirement (operations.md), not a check golem makes.
 **What golem enforces**, and claims nothing beyond:
 
 - authentication and authorization (ADR 0009, 0026, 0041);
-- in-flight slots per principal (counted per scope) and per scope,
+- Claim: in-flight slots per principal (counted per scope) and per scope,
   renewed every 30 s while a call runs (TTL 90 s); a cancelled or cut call
   keeps its slot for the provider's tail (2 minutes, at most to the call's
-  deadline);
+  deadline) (prop: limitsHonoured);
 - rate limits in requests a minute, per member and per scope, taken once
   a call before admission, failing open when the site store is down;
 - a deployment's in-flight ceilings (`maxInFlight`,
@@ -75,18 +75,23 @@ snapshot's time. The gateway checks it against the budget at admission; it
 keeps no spend counter of its own. A call belongs to the period it started
 in (`lib/period`, one installation-wide period zone that every snapshot
 states and every gateway checks); a snapshot of another period counts as
-none. A failed job keeps its last result for its own period and reports it
-stale; a site whose rows arrive later than the allowance is reported
-behind (`Job.Lags`), the boundary unmoved.
+none.
+
+Claim: a failed job keeps its last result for its own period and reports
+it stale (assume: knownSpendCurrent); a site whose rows arrive later than
+the allowance is reported behind (`Job.Lags`), the boundary unmoved
+(assume: rowsWithinAllowance).
 
 **Admission is one store call.** The site's Valkey (ElastiCache, one
 primary and a replica; in-memory for development and standalone) holds the
-slots and the rate buckets. One script checks known spend against the
-budget and takes the principal's and the scope's slots, atomically, so two
-gateways cannot both pass before either takes a slot. Each store call is
-bounded (250 ms); a caller that leaves meanwhile is no outage, and its slot
-is freed when the call returns. Admission is a fixed stage after routing,
-not a hook (gateway/admission).
+slots and the rate buckets. Each store call is bounded (250 ms); a caller
+that leaves meanwhile is no outage, and its slot is freed when the call
+returns. Admission is a fixed stage after routing, not a hook
+(gateway/admission).
+
+Claim: one script checks known spend against the budget and takes the
+principal's and the scope's slots, atomically, so two gateways cannot both
+pass before either takes a slot (prop: limitsHonoured, withinBound).
 
 **Outages.** With Valkey unreachable a gateway admits on its own in-flight
 counts and the snapshot's known spend, each admission recorded as a
@@ -118,12 +123,13 @@ marked `over_budget`), `warn` (as observe, with `golem-warning`),
 
 ## What is stated, not prevented
 
-- **Spend within the snapshot's lag** (the allowance, the publication
+- Claim: **Spend within the snapshot's lag** (the allowance, the publication
   interval, the gateway's poll) is not seen at admission: a scope can pass
   an `enforce` budget by what it spends in that time, bounded by its rate
   limit (requests a minute × the lag's minutes × the worst case), not by
-  its in-flight limits. `model/exposure.md` §6.2 states the bound with
-  its `lag` term.
+  its in-flight limits. `model/exposure.md` states the bound with its
+  `lag` term (prop: withinBound), which is minutes only while known spend
+  is current (assume: knownSpendCurrent, rowsWithinAllowance).
 - **Calls in flight** when known spend reaches the budget finish.
 - **A row later than the allowance** is in no snapshot until a later one
   includes it.

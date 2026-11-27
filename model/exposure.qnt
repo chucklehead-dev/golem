@@ -18,6 +18,8 @@ module exposure {
   var gatewayOf: str -> str
   var billed: str -> int
   var seenCost: str -> int
+  // @assume knownSpendCurrent: golem-control's known-spend result is at most an allowance and a minute old; through a ClickHouse outage the last result is kept, reported stale after -spend-stale-after, and the lag term grows with the outage
+  // @assume rowsWithinAllowance: every site's ledger rows reach ClickHouse within the allowance; a later row is in no snapshot until one includes it, and the lag term grows with the delay
   var latest: int
   var snaps: str -> int
   var gwDown: Set[str]

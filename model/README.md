@@ -22,9 +22,13 @@ attempts by connect (`TestPublicationModel`, `TestExposureModel`,
 [orientation page](../docs/walkthroughs/README.md#each-models-invariants-and-actions):
 its invariants (its `safe` val's conjuncts), each with what it means, the
 code that enforces it (`//quint:enforces`) and the tests that check it
-(`//quint:checks`), and its actions, each with the connect driver that
-runs it. The script runs `gotogether invariants` once per model, on the
-committed `.qnt`. `make check-invariants` is CI's check.
+(`//quint:checks`); its actions, each with the connect driver that
+runs it; and its assumptions (`// @assume` lines: what it leaves out),
+each with the tests that go past it (`//quint:exercises`) and the
+production checks that watch it (`//quint:monitors`). The script runs
+`gotogether invariants` once per model, on the committed `.qnt`, and lints
+the marked claims of ADR 0031 against exposure.md. `make check-invariants`
+is CI's check.
 
 ## Retired models
 
