@@ -12,8 +12,8 @@ at once: admission, authorization, publication, streaming.
 
 | Job | What |
 |---|---|
-| `go` | `gofmt`; `go vet ./...`; `go test -race -shuffle=on ./...` against a real Valkey and a real ClickHouse (service containers); every benchmark run once; `golemctl config validate` on examples/standalone; ci/fuzz-smoke.sh (each fuzz target for 10 s) |
-| `models` | `make -C model verify-tangled` (the committed `.qnt` match the literate `.md`), `make -C model check` (each model's typecheck, sampled simulation, scenarios and broken designs), then the connect tests: `TestPublicationModel`, `TestExposureModel`, `TestExposureModelValkey`, `TestAttemptsModel` |
+| `go` | `gofmt`; `go vet ./...`; `go test -race -shuffle=on ./...` against a real Valkey and a real ClickHouse (service containers), with quint installed so the connect tests (`TestPublicationModel`, `TestExposureModel`, `TestExposureModelValkey`, `TestAttemptsModel`) run under `-race` rather than skip; every benchmark run once; `golemctl config validate` on examples/standalone; ci/fuzz-smoke.sh (each fuzz target for 10 s) |
+| `models` | `make -C model verify-tangled` (the committed `.qnt` match the literate `.md`), `make -C model check` (each model's typecheck, sampled simulation, scenarios and broken designs), then `model/invariants.sh -check` (the generated tables, the annotations, ADR 0031's claims) |
 | `compat` | test/compat: the official OpenAI and Anthropic SDKs (Python and Node) through a gateway to a stub provider |
 
 `internal/archtest` (part of `go test`) checks the import rules: the

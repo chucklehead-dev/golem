@@ -26,11 +26,19 @@ jobs:
       GOLEM_CLICKHOUSE_URL: http://localhost:8123
       GOLEM_CLICKHOUSE_USER: golem
       GOLEM_CLICKHOUSE_PASSWORD: ci-only
+      QUINT_BACKEND: typescript
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
+      # quint, so the model tests (connect: the model drives the gateway)
+      # run here too, under -race, instead of skipping.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: install quint
+        run: npm install --global @informalsystems/quint@0.33.1
       - name: wait for ClickHouse
         run: for i in $(seq 60); do curl -fs localhost:8123/ping && exit 0; sleep 1; done; exit 1
       - name: gofmt
@@ -80,10 +88,6 @@ jobs:
         run: go install "github.com/chucklehead-dev/gotogether/cmd/gotogether@$(go list -m -f '{{.Version}}' github.com/chucklehead-dev/gotogether)"
       - name: the invariant, action and assumption tables are current, each invariant enforced and checked, each assumption exercised and monitored, ADR 0031's claims cited
         run: model/invariants.sh -check
-      - name: "the gateway against its models (connect: the model drives)"
-        run: go test -count=1 -run 'TestPublicationModel|TestExposureModel|TestAttemptsModel' ./gateway/... ./control/...   # TestExposureModelValkey too
-        env:
-          QUINT_BACKEND: typescript
 
   compat:
     runs-on: ubuntu-latest
